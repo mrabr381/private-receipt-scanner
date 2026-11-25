@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Private Receipt Scanner — photograph a receipt, get the total, date and shop</title>
+<meta name="description" content="Photograph a receipt, get the total, date and shop in a table — private, no account. OCR runs in your browser; nothing is uploaded.">
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.5;
+    background: #f4f4f2; color: #1a1a1a; }
+  @media (prefers-color-scheme: dark) { body { background: #0f1115; color: #e8e8e6; } }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+  header { border-bottom: 3px solid #f59e0b; padding-bottom: 16px; margin-bottom: 24px; }
+  h1 { margin: 0 0 8px; font-size: 1.9rem; line-height: 1.2; }
+  .pitch { font-size: 1.15rem; color: #b45309; margin: 0; }
+  @media (prefers-color-scheme: dark) { .pitch { color: #f59e0b; } }
+  .privacy { background: #e8f5e9; border: 1px solid #a5d6a7; border-radius: 8px; padding: 12px 16px; margin: 16px 0; }
+  @media (prefers-color-scheme: dark) { .privacy { background: #12261a; border-color: #2e7d32; } }
+  .card { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 16px; margin: 16px 0; }
+  @media (prefers-color-scheme: dark) { .card { background: #171a21; border-color: #2a2f3a; } }
+  h2 { margin: 0 0 12px; font-size: 1.15rem; }
+  button, input[type="file"] { font: inherit; }
+  button { background: #f59e0b; color: #111; border: 0; border-radius: 8px; padding: 10px 18px;
+    font-weight: 600; cursor: pointer; margin: 4px 8px 4px 0; }
+  button.secondary { background: transparent; border: 1px solid #999; color: inherit; }
+  button:disabled { opacity: .5; cursor: wait; }
+  #status { min-height: 1.5em; font-weight: 600; margin: 8px 0; }
+  #preview { max-width: 100%; border: 1px solid #ccc; border-radius: 8px; display: none; margin-top: 12px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { border-bottom: 1px solid #ddd; padding: 8px; text-align: left; }
+  th { font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; }
+  td input { width: 100%; font: inherit; padding: 6px; border: 1px solid #ccc; border-radius: 6px;
+    background: inherit; color: inherit; }
+  td input:focus { outline: 2px solid #f59e0b; }
+  .rowbtn { background: none; border: 0; color: #c00; padding: 4px 8px; cursor: pointer; font-size: 1.1rem; }
+  textarea { width: 100%; min-height: 110px; font: .9rem monospace; padding: 10px; border: 1px solid #ccc;
+    border-radius: 8px; background: inherit; color: inherit; }
+  #ocrText { white-space: pre-wrap; font-family: monospace; font-size: .85rem; background: #f7f7f5;
+    border: 1px solid #ddd; border-radius: 8px; padding: 12px; max-height: 220px; overflow: auto; }
+  @media (prefers-color-scheme: dark) { #ocrText { background: #10131a; border-color: #2a2f3a; } }
+  .limits { font-size: .95rem; }
+  .limits li { margin-bottom: 6px; }
+  footer { margin-top: 32px; font-size: .85rem; color: #666; }
+  @media (prefers-color-scheme: dark) { footer { color: #9aa3b2; } }
+  .support { margin-top: 12px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .support a.star { font-weight: 600; color: inherit; }
+  .support img { display: block; border: 0; }
+  .empty { color: #777; font-style: italic; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Private Receipt Scanner</h1>
+    <p class="pitch">Photograph a receipt, get the total, date and shop in a table — private, no account.</p>
+  </header>
+
+  <p class="privacy"><strong>Private by design.</strong> Your receipt photo never leaves this device.
+  Text recognition runs in your browser with Tesseract.js, loaded from a CDN when you scan.
+  No account, no upload, no tracking.</p>
+
+  <section class="card" aria-label="Scan a receipt">
+    <h2>1. Scan a receipt</h2>
+    <p>
+      <label for="fileInput"><strong>Upload a receipt photo:</strong></label><br>
+      <input type="file" id="fileInput" accept="image/*">
+    </p>
+    <p>
+      <button id="sampleBtn" type="button">Use the sample receipt</button>
+      <button id="scanBtn" type="button" class="secondary" disabled>Scan the photo above</button>
+    </p>
+    <p id="status" role="status" aria-live="polite"></p>
+    <canvas id="preview" width="640" height="760"></canvas>
+    <p class="empty" id="previewHint">No photo yet. Upload one, or try the built-in sample receipt (drawn in code — no photo is stored).</p>
+  </section>
+
+  <section class="card" aria-label="Or paste OCR text">
+    <h2>Or paste OCR text</h2>
+    <p>No photo handy, or offline? Paste the text from a receipt and parse it directly — same parser, no OCR needed.</p>
+    <textarea id="pasteBox" placeholder="THE CORNER CAFE&#10;24 Nov 2026&#10;Flat White 3.20&#10;TOTAL 8.45"></textarea>
+    <p><button id="pasteBtn" type="button" class="secondary">Parse pasted text</button></p>
+  </section>
+
+  <section class="card" aria-label="Receipts table">
+    <h2>2. Your receipts</h2>
+    <p>Every value is editable — click a cell and fix it. OCR is not perfect, so check the total before you export.</p>
+    <table id="receiptTable">
+      <thead><tr><th>Merchant</th><th>Date</th><th>Total</th><th></th></tr></thead>
+      <tbody id="tableBody">
+        <tr><td colspan="4" class="empty">No receipts yet — scan one above.</td></tr>
+      </tbody>
+    </table>
+    <p>
+      <button id="addRowBtn" type="button" class="secondary">Add empty row</button>
+      <button id="csvBtn" type="button">Export CSV</button>
+      <button id="clearBtn" type="button" class="secondary">Clear table</button>
+    </p>
+  </section>
+
+  <section class="card" aria-label="OCR text">
+    <h2>What the scanner read</h2>
+    <div id="ocrText">Nothing scanned yet.</div>
+  </section>
+
+  <section class="card limits" aria-label="Honest limits">
+    <h2>Honest limits</h2>
+    <ul>
+      <li><strong>Photo OCR is not 100% accurate.</strong> Creases, glare, faded print and crumpled paper all cause mistakes — especially on totals and dates. Always check the table before exporting.</li>
+      <li>If a receipt has no clear <em>TOTAL</em> line, the scanner falls back to the largest amount on the receipt and marks it as a guess — verify it.</li>
+      <li>Needs a modern browser and an internet connection the first time you scan (Tesseract.js loads from a CDN). The parser and CSV export work offline once the page is loaded.</li>
+      <li>Best results: flat receipt, good light, no flash glare, whole receipt in frame.</li>
+    </ul>
+  </section>
+
+  <footer>
+    Free and open source (MIT). Built with Tesseract.js, running entirely in your browser.
+    No data is sent anywhere.
+    <p class="support">
+      <a class="star" href="https://github.com/mrabr381/private-receipt-scanner" target="_blank" rel="noopener">⭐ Star on GitHub</a>
+      <a href="https://www.buymeacoffee.com/muhammadabubakar" target="_blank" rel="noopener"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="40"></a>
+    </p>
+  </footer>
+</main>
+<script src="assets/receipt.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

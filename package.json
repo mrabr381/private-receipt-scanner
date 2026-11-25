@@ -1,0 +1,1 @@
+{"description":"Photograph a receipt, get the total, date and shop in a table — private, no account.","engines":{"node":">=18"},"license":"MIT","name":"private-receipt-scanner","private":true,"scripts":{"test":"node --test"},"type":"commonjs","version":"1.0.0"}
