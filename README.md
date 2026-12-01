@@ -9,11 +9,6 @@
 
 **Live demo:** https://mrabr381.github.io/private-receipt-scanner/
 
-![Private Receipt Scanner in action — the sample receipt scanned into the editable table](assets/screenshot.png)
-
-*The sample receipt (THE CORNER CAFE, 24 Nov 2026) scanned into the editable
-table — merchant, date and total (8.45) picked out by OCR, ready to export.*
-
 ![Demo: loading the sample receipt and scanning it into the table](assets/demo.gif)
 
 *Demo (sped up): load the sample receipt, scan it, and the row appears in
@@ -77,8 +72,7 @@ your device. It also exports plain CSV, which works anywhere.
   line items, CSV export. Shared by the page and the tests.
 - `assets/app.js` — UI: photo upload, sample receipt, OCR, editable table.
 - The sample receipt is drawn on a canvas in code — no receipt photo file is
-  committed. The only images in the repo are the screenshot and demo GIF in
-  `assets/` (see above).
+  committed. The only image in the repo is the demo GIF in `assets/` (see above).
 
 ## Tests
 
